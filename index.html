@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anime Finder Pro 🎌</title>
+    <style>
+        /* CSS - Estilo Dark Otaku */
+        body {
+            background-color: #0d0d0d;
+            color: #ffffff;
+            font-family: 'Poppins', sans-serif;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        .container {
+            background-color: #1a1a1a;
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 0 30px rgba(138, 43, 226, 0.3);
+            text-align: center;
+            width: 90%;
+            max-width: 450px;
+            border: 1px solid #333;
+        }
+
+        h1 { color: #8a2be2; text-transform: uppercase; letter-spacing: 2px; }
+
+        select, button {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: none;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        select { background: #252525; color: white; cursor: pointer; }
+
+        .btn-principal {
+            background: linear-gradient(45deg, #8a2be2, #4b0082);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .btn-principal:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(138, 43, 226, 0.4); }
+
+        #card-resultado {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 15px;
+            background: #252525;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        #anime-img {
+            width: 100%;
+            height: 250px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            border: 2px solid #8a2be2;
+        }
+
+        .btn-voz { background-color: #28a745; cursor: pointer; color: white; margin-top: 10px; }
+        
+        .loading { color: #8a2be2; font-style: italic; display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>🎌 Anime Finder</h1>
+        
+        <p>Escolha um gênero e clique no botão!</p>
+        <select id="genero">
+            <option value="acao">Ação ⚔️</option>
+            <option value="romance">Romance ❤️</option>
+            <option value="terror">Terror 👻</option>
+            <option value="comedia">Comédia 😂</option>
+        </select>
+
+        <button class="btn-principal" id="btn-recomendar" onclick="recomendar()">Sortear Anime 🔥</button>
+        <div id="status-loading" class="loading">Buscando na API... ⏳</div>
+
+        <div id="card-resultado">
+            <img id="anime-img" src="" alt="Capa do Anime">
+            <h2 id="anime-nome"></h2>
+            <p id="anime-desc" style="font-size: 0.9rem; color: #ccc; text-align: justify;"></p>
+            <button class="btn-voz" onclick="ouvir()">Ouvir Recomendação 🔊</button>
+        </div>
+    </div>
+
+    <script>
+        // JAVASCRIPT - A Mágica com API
+        async function recomendar() {
+            const btn = document.getElementById("btn-recomendar");
+            const loader = document.getElementById("status-loading");
+            const card = document.getElementById("card-resultado");
+
+            // Mapeamento de Gêneros da API Jikan
+            const generoId = {
+                acao: 1,
+                romance: 22,
+                terror: 14,
+                comedia: 4
+            };
+
+            const generoSelecionado = document.getElementById("genero").value;
+            const id = generoId[generoSelecionado];
+
+            try {
+                // Interface: Iniciando carregamento
+                btn.disabled = true;
+                loader.style.display = "block";
+                card.style.display = "none";
+
+                // BUSCA NA API (Fetch)
+                const url = `https://api.jikan.moe/v4/anime?genres=${id}&order_by=score&sort=desc&limit=20`;
+                const resposta = await fetch(url);
+                const dados = await resposta.json();
+                const listaDeAnimes = dados.data;
+
+                // SORTEIO (Random)
+                const sorteado = listaDeAnimes[Math.floor(Math.random() * listaDeAnimes.length)];
+
+                // ATUALIZAÇÃO DO SITE
+                document.getElementById("anime-img").src = sorteado.images.jpg.large_image_url;
+                document.getElementById("anime-nome").innerText = sorteado.title;
+                
+                // Sinopse (limitando tamanho do texto)
+                const sinopse = sorteado.synopsis ? sorteado.synopsis : "Sem descrição disponível.";
+                document.getElementById("anime-desc").innerText = sinopse.substring(0, 200) + "...";
+                
+                // Mostra o resultado com efeito
+                card.style.display = "block";
+
+            } catch (erro) {
+                alert("Erro ao buscar animes! Tente novamente.");
+                console.error(erro);
+            } finally {
+                btn.disabled = false;
+                loader.style.display = "none";
+            }
+        }
+
+        // SISTEMA DE VOZ
+        function ouvir() {
+            const nome = document.getElementById("anime-nome").innerText;
+            const desc = document.getElementById("anime-desc").innerText;
+            
+            // A voz avisa que está em inglês (já que a API Jikan é em inglês)
+            const textoCompleto = `Recomendação: ${nome}. Note que a sinopse está em inglês: ${desc}`;
+
+            const fala = new SpeechSynthesisUtterance(textoCompleto);
+            fala.lang = "pt-BR"; 
+            fala.rate = 1.1; 
+            window.speechSynthesis.speak(fala);
+        }
+    </script>
+</body>
+</html>
